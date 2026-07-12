@@ -17,6 +17,7 @@ public class Request {
     private final Map<String, String> headers;
     private final byte[] body;
     private final List<NameValuePair> queryParams;
+    private final List<NameValuePair> postParams;
 
     Request(String method, String requestTarget, Map<String, String> headers, byte[] body) {
         this.method = method;
@@ -27,6 +28,9 @@ public class Request {
         this.queryParams = queryStart == -1
                 ? List.of()
                 : List.copyOf(URLEncodedUtils.parse(requestTarget.substring(queryStart + 1), StandardCharsets.UTF_8));
+        this.postParams = isFormUrlEncoded()
+                ? List.copyOf(URLEncodedUtils.parse(new String(this.body, StandardCharsets.UTF_8), StandardCharsets.UTF_8))
+                : List.of();
     }
 
     public String getMethod() {
@@ -58,5 +62,23 @@ public class Request {
                 .filter(param -> param.getName().equals(name))
                 .map(NameValuePair::getValue)
                 .findFirst();
+    }
+
+    public List<NameValuePair> getPostParams() {
+        return postParams;
+    }
+
+    public Optional<String> getPostParam(String name) {
+        return postParams.stream()
+                .filter(param -> param.getName().equals(name))
+                .map(NameValuePair::getValue)
+                .findFirst();
+    }
+
+    private boolean isFormUrlEncoded() {
+        return getHeader("content-type")
+                .map(value -> value.split(";", 2)[0].trim())
+                .filter("application/x-www-form-urlencoded"::equalsIgnoreCase)
+                .isPresent();
     }
 }
