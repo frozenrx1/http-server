@@ -1,5 +1,6 @@
 package ru.netology.httpserver;
 
+import org.apache.commons.fileupload.FileUploadException;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -33,7 +34,11 @@ class RequestParser {
 
         Map<String, String> headers = parseHeaders(Arrays.copyOfRange(lines, 1, lines.length));
         byte[] body = inputStream.readNBytes(contentLength(headers));
-        return new Request(requestLine[0], requestLine[1], headers, body);
+        try {
+            return new Request(requestLine[0], requestLine[1], headers, body);
+        } catch (FileUploadException e) {
+            throw new BadRequestException("Multipart body is malformed");
+        }
     }
 
     private byte[] readHeaders(BufferedInputStream inputStream) throws IOException {
